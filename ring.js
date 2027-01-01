@@ -1,0 +1,2 @@
+/* weight of each loner in the ring, in logits, fitted on 800576 simulated gauntlets. Made by ring.js */
+const RG_={"siberian":3.9,"bengal":3.92,"sumatran":2.45,"africanlion":3.94,"leopard":1.66,"snowleopard":1.06,"jaguar":2.2,"blackpanther":2.3,"cougar":1.46,"polar":6.6,"kodiak":6.6,"grizzly":4.69,"blackbear":1.63,"moonbear":1.63,"slothbear":1.73,"panda":1.35,"silverback":2.33,"orangutan":1.06,"saltie":5.4,"gator":3.15,"anaconda":1.74,"python":1.6,"moose":3.54,"yak":4.25,"cassowary":0.71,"ostrich":1.61};

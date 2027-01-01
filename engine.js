@@ -1,0 +1,72 @@
+/* ---------- roster ---------- */
+const KS='id name nick latin kind n kg atk def mob grit sk home bad unit fact'.split(' ');
+const FAMS={cat:'pride coalition cheetahs siberian bengal sumatran africanlion leopard snowleopard jaguar blackpanther cougar',dog:'hyenas wolves arcticwolves wilddogs dholes dingos',bear:'polar kodiak grizzly blackbear moonbear slothbear panda',ape:'baboons chimps gorillas silverback orangutan',horn:'buffalo bison gaurs wildebeest muskox yak boars moose',leg:'zebras horses roos cassowary ostrich giraffe',cold:'crocs komodos saltie gator anaconda python',big:'elephant asianelephant forestelephant whiterhino blackrhino indianrhino bullhippo'},famOf={};for(const f in FAMS)FAMS[f].split(' ').forEach(i=>famOf[i]=f);
+/* herd formations: each beats one and loses to one; every herd has one it is best at */
+const FM={ring:{n:'包围',beat:'hold',d:'绕到四面一起咬，缩成一团的跑不掉'},rush:{n:'冲锋',beat:'ring',d:'一头撞过去，散开的包围圈会被冲垮'},hold:{n:'结阵',beat:'rush',d:'头朝外挤成一团，撞上来的自己先倒'}},FORTE={};
+'pride hyenas wolves arcticwolves wilddogs dholes dingos chimps'.split(' ').forEach(i=>FORTE[i]='ring');'coalition bison gaurs wildebeest boars cheetahs horses roos'.split(' ').forEach(i=>FORTE[i]='rush');'buffalo muskox crocs zebras baboons gorillas komodos'.split(' ').forEach(i=>FORTE[i]='hold');
+const AN=RAW.trim().split('\n').map((l,i)=>{const o={i};l.split('|').forEach((v,k)=>o[KS[k]]=['n','kg','atk','def','mob','grit'].includes(KS[k])?+v:v);o.home=o.home.split(' ');o.bad=o.bad?o.bad.split(' '):[];o.mass=o.n*o.kg;o.one=o.name.replace(/(狩猎队|兄弟连|拳击队|骑兵队|伏击群|联盟|战团|军团|大军|家族|群|帮|阵)$/,'');o.fam=famOf[o.id];o.forte=FORTE[o.id];return o}),byId=Object.fromEntries(AN.map(a=>[a.id,a]));
+const LAND={sav:{n:'非洲草原',s:'草原',d:'一眼望到天边，狮子和象的地盘'},snow:{n:'极寒雪原',s:'雪原',d:'零下三十度，怕冷的先输一半'},jun:{n:'热带雨林',s:'雨林',d:'又闷又密，刺客和怪力都在这儿'},des:{n:'红色沙漠',s:'沙漠',d:'没有水没有树，拼谁更能扛'},mtn:{n:'落基山脉',s:'山地',d:'坡陡石头多，会爬的占便宜'}};
+const KIND={P:{n:'兽群',d:'打群战和大乱斗',c:'#e8b23a'},S:{n:'独行',d:'打擂台，大乱斗里站后排',c:'#ff5a36'},G:{n:'巨兽',d:'只能打大乱斗，不能上擂台',c:'#cdbfa6'}};
+/* bonds: two or three cards of a family switch on a rule in the big brawl. b2/b3 are the numbers the fight uses. */
+const BOND={cat:{n:'大猫',b2:3,b3:6,d:v=>`大猫带头伏击，前 ${v} 回合全队先手，对面还不了手`},dog:{n:'猎犬',b2:1.4,b3:1.9,d:v=>`专放倒大个子：再厚的皮也咬得动，伤害 ${v} 倍`},bear:{n:'熊',b2:2.8,b3:3.8,d:v=>`熊站起来打，血和力气都是 ${v} 倍`},ape:{n:'灵长',b2:.45,b3:.8,d:v=>`会使诈：对面最强的羁绊失效，每回合有 ${Math.round(v*100)}% 机会骗得它最大的那头打空`},horn:{n:'蹄兽',b2:.6,b3:.42,d:v=>`围成一圈头朝外，蹄兽们少挨 ${Math.round((1-v)*100)}% 伤害`},leg:{n:'铁腿',b2:.08,b3:.14,d:v=>`遛着对手跑，第三回合起对面每回合掉 ${+(v*100).toFixed(1)}% 力气，最多掉一半`},cold:{n:'冷血',b2:.06,b3:.11,d:v=>`全队咬中就流血，每回合掉 ${+(v*100).toFixed(1)}%`}};
+const bonds=ids=>{const c={};ids.forEach(i=>{const f=byId[i].fam;if(BOND[f])c[f]=(c[f]||0)+1});return Object.entries(c).filter(x=>x[1]>1).map(([f,n])=>({f,n,v:n>2?BOND[f].b3:BOND[f].b2})).sort((a,b)=>b.n-a.n)};
+/* signature moves. Loners' moves also decide what they leave behind in the ring. */
+const SK={pounce:['锁喉','刚上场第一下伤害 2.4 倍'],ambush:['伏击','刚上场第一回合必中，伤害 2 倍'],roar:['怒吼','开场两回合，对手三成打不准'],mane:['鬃毛','不怕锁喉和伏击，开场吼得对手打不准'],crush:['碎骨','无视对方六成防御'],roll:['死亡翻滚','四分之一机会打出 2.6 倍伤害'],charge:['冲锋','第一回合连撞三个，伤害 1.5 倍'],swarm:['围攻','围的同伴越多，每只咬得越狠'],wall:['铁桶阵','站着的过半，全队少挨四成伤害'],relay:['车轮战','第四回合起，每回合伤害加一成半'],frenzy:['越伤越狠','血越少，伤害越高，最多加八成'],venom:['毒咬','咬中以后每回合一直掉血'],squeeze:['绞杀','缠得对手还不了手，输了也勒掉它近四成力气'],stomp:['践踏','每回合最多踩中三个'],swipe:['巨掌','三成机会把对手打懵一回合'],kick:['重踢','五分之一机会伤害 3 倍'],
+climb:['上树','快倒下时逃一次，缓口气排到队尾再来'],run:['遛弯','上场先带对手跑三圈，对手力气少四成多'],lame:['断腿','踢中就减敏捷，最多减四成，带到下一场'],steady:['不知累','连着打不掉力气，也不吃消耗'],learn:['偷师','台下每看一场，力气涨五成']};
+/* the same move in the big brawl, where it works differently */
+const SKB={run:'第一回合引得对面最大的那头追着它跑，打不了人',learn:'每过一回合，力气涨 6%',steady:'拖不垮，不吃铁腿和流血',climb:'快倒下时上树，躲过一次',squeeze:'缠得对手还不了手',lame:'踢中就减敏捷，最多减四成',ambush:'第一回合必中，伤害 2 倍',pounce:'第一下伤害 2.4 倍'};
+const cap=(v,a,b)=>Math.max(a,Math.min(b,v)),seeded=s=>()=>(s=(s*48271)%2147483647)/2147483647;
+const land=(a,L)=>!L?1:a.home.includes(L)?1.13:a.bad.includes(L)?.87:1;
+/* ---------- the fight. Every individual is simulated: it needs room to reach a target, takes its own wounds, falls on its own. ----------
+   sides: arrays of {c, n?, hp?, pw?, mob?, stale?}; opt.f = formation strength per side */
+const battle=(A,B,L,q,rec,opt={})=>{const U=[],SD=[A,B],off=opt.nobond,BD=SD.map(l=>l.length>1&&!off?bonds(l.map(x=>x.c.id)):[]);
+/* apes read the other side and switch bonds off, before anything else happens */
+{const cut=[0,1].map(s=>BD[s].find(b=>b.f==='ape')?1:0);[0,1].forEach(s=>{const o=cut[1-s];if(o)BD[s]=BD[s].filter(b=>b.f==='ape').concat(BD[s].filter(b=>b.f!=='ape').slice(o))})}
+const bv=(s,f)=>BD[s].find(b=>b.f===f)?.v||0,F=opt.f||[1,1];
+SD.forEach((l,s)=>l.forEach((x,ci)=>{const c=x.c,n=x.n||c.n,f=land(c,L),bb=c.fam==='bear'&&bv(s,'bear')||1;for(let j=0;j<n;j++){const m=c.kg*(.92+q()*.16),u={c,side:s,ci,kg:m,f,max:Math.pow(m,.66)*(.55+c.def/100)*Math.sqrt(f)*bb,pw:Math.pow(m,.54)*c.atk/100*f*Math.exp((q()-.5)*.7)*(x.pw??1)*bb*F[s],mob:c.mob*f*(x.mob??1),bleed:0,stun:0,held:0,k:0,dm:0,first:!x.stale,stale:x.stale,saved:x.esc?1:0};u.id=U.length;u.hp=u.max*(x.hp??1);U.push(u)}}));
+const exits=[],gone=new Set(),mark=()=>SD.forEach((l,s)=>l.forEach((x,ci)=>{if(exits.some(e=>e.s===s&&e.ci===ci))return;const z=U.filter(u=>u.side===s&&u.ci===ci);if(z.every(u=>u.hp<=0))exits.push({rd,s,ci,id:x.c.id,fled:z.some(u=>u.fled)?1:0,left:z.filter(u=>u.fled).length})}));let rd=0,win=-1;const pool=[0,1].map(s=>U.reduce((t,u)=>t+(u.side===s?u.max:0),0)),frames=[],up=s=>U.filter(u=>u.side===s&&u.hp>0),duel=U.length===2,luck=[0,1].map(()=>Math.exp((q()+q()+q()-1.5)*(duel?.7:.85))),sk=(u,k)=>u.c.sk===k,horn=[1,1],dog=[0,0],cold=[0,0],leg=[0,0],cat=[0,0],ape=[0,0],BA={horn,dog,cold,leg,cat,ape},wear=[0,0],
+refresh=()=>[0,1].forEach(s=>{const n={};SD[s].forEach((x,ci)=>{if(U.some(u=>u.side===s&&u.ci===ci&&u.hp>0))n[x.c.fam]=(n[x.c.fam]||0)+1});for(const f in BA){const b=BD[s].find(b=>b.f===f);BA[f][s]=b&&n[f]>1?(Math.min(b.n,n[f])>2?BOND[f].b3:BOND[f].b2):f==='horn'?1:0}});
+const cs=SD.map(l=>l.map(x=>x.n||x.c.n)),alive=(s,ci)=>U.filter(u=>u.side===s&&u.ci===ci&&u.hp>0).length,snap=()=>U.map(u=>Math.max(0,Math.round(u.hp/u.max*100)));
+let why='ko';if(rec)frames.push({rd:0,hp:snap(),ev:[]});const scare=[0,1].map(s=>U.some(z=>z.side===s&&(z.c.sk==='roar'||z.c.sk==='mane')));
+while(rd<34&&win<0){rd++;refresh();if(rd>2)[0,1].forEach(s=>wear[s]=Math.min(.5,wear[s]+leg[1-s]));for(const s of[0,1])if(ape[s]&&q()<ape[s]){const z=up(1-s).sort((a,b)=>b.max-a.max)[0];if(z)z.stun=1}if(!duel&&rd<2)for(const s of[0,1])if(up(s).some(u=>sk(u,'run'))){const z=up(1-s).sort((a,b)=>b.max-a.max)[0];if(z)z.stun=1}const ev=[],on={},lead=u=>rd<=cat[u.side]&&!(cat[1-u.side]),O=U.filter(u=>u.hp>0).map(u=>[u.mob+q()*50+(lead(u)?200:0),u]).sort((a,b)=>b[0]-a[0]);
+for(const[,u]of O){if(u.hp<=0||win>=0)continue;if(u.stun){u.stun=0;continue}if(u.held){u.held=0;if(q()<.5)continue}
+const foes=up(1-u.side);if(!foes.length)break;const shield=SD[1-u.side].length>1&&foes.some(t=>t.c.kind!=='S'),back=t=>shield&&t.c.kind==='S';const room=t=>1+Math.round(1.7*Math.pow(t.kg/u.kg,.42));let best=null,bs=-1e9;for(const t of foes){if((on[t.id]||0)>=room(t))continue;const v=-t.hp/t.max*1.1+q()*1.3+(on[t.id]||0)*.12-Math.abs(Math.log(t.kg/u.kg))*.22+(dog[u.side]&&u.c.fam==='dog'&&t.kg>u.kg*5?1.4:0)-(back(t)?2.4:0);if(v>bs){bs=v;best=t}}if(!best)continue;
+const T=[best],near=foes.filter(t=>t!==best&&(!back(t)||back(best)));let extra=sk(u,'stomp')?2:sk(u,'charge')&&rd===1?2:u.kg>best.kg*12?2:u.kg>best.kg*2.4?1:0;while(extra--&&near.length)T.push(near.splice(Math.floor(q()*near.length),1)[0]);
+T.forEach((t,ti)=>{on[t.id]=(on[t.id]||0)+1;const pro=sk(t,'mane');let hit=cap(.66+(u.mob-t.mob)/260+(t.kg>u.kg*3?.12:0)-(duel?(u.kg>t.kg*12?.12:0):u.kg>t.kg*5?.12+Math.max(0,t.mob-u.mob)/330:0),.18,.95);if(rd<=2&&scare[t.side]&&!scare[u.side])hit*=.7;if(rd===1&&sk(u,'ambush')&&!u.stale&&!pro)hit=1;if(lead(t))hit=0;if(q()>hit)return;
+const D=t.c.def*(sk(u,'crush')?.4:1),pen=cap(Math.pow(Math.pow(u.kg/t.kg,.3)*(u.c.atk+22)/(D+30),.8),.16,1.3),gap=t.kg/u.kg;let k=1,note='';if(gap>8&&!(dog[u.side]&&u.c.fam==='dog'))k*=Math.sqrt(8/gap);
+if(sk(u,'pounce')&&u.first&&!pro){k*=2.4;note='锁喉'}if(rd===1&&sk(u,'ambush')&&!u.stale&&!pro){k*=2;note='伏击'}if(sk(u,'charge')&&rd===1){k*=1.5;note='冲锋'}if(sk(u,'roll')&&q()<.25){k*=2.6;note='死亡翻滚'}if(sk(u,'kick')&&q()<.2){k*=3;note='重踢'}if(sk(u,'swarm')){k*=1+Math.min(.6,(on[t.id]-1)*.11);if(on[t.id]>3)note='围攻'}if(sk(u,'relay')&&rd>3){k*=1+Math.min(1,(rd-3)*.15);note='车轮战'}if(sk(u,'frenzy')){k*=1+.8*(1-u.hp/u.max);if(u.hp<u.max*.5)note='越伤越狠'}if(sk(u,'crush'))note='碎骨';if(sk(u,'stomp')&&ti)note='践踏';if(dog[u.side]&&u.c.fam==='dog'&&t.kg>u.kg*5){k*=dog[u.side];note='猎大物'}
+if(sk(t,'wall')&&alive(t.side,t.ci)*2>=cs[t.side][t.ci])k*=.6;if(t.c.fam==='horn')k*=horn[t.side];if(!duel&&sk(u,'learn'))k*=1+.06*rd;if(wear[u.side]&&!sk(u,'steady'))k*=1-wear[u.side];
+const d=u.pw*pen*k*luck[u.side]*(.55+.9*q())*.46;u.first=0;const was=t.hp;t.hp-=d;u.dm+=Math.min(d,was);if(sk(u,'venom'))t.bleed=Math.max(t.bleed,.05*cap(Math.pow(120/t.kg,.3),.35,1.2));if(cold[u.side]&&!sk(t,'steady'))t.bleed=Math.max(t.bleed,cold[u.side]);if(sk(u,'swipe')&&t.kg<u.kg*2.5&&q()<.3){t.stun=1;note=note||'巨掌'}if(sk(u,'squeeze')&&t.kg<u.kg*6){t.held=1;note='绞杀'}if(sk(u,'lame')){t.mob=Math.max(t.c.mob*t.f*.6,t.mob*.85);note='断腿'}
+if(t.hp<=0&&sk(t,'climb')&&!t.saved&&!duel){t.saved=1;t.hp=t.max*.25;note='上树'}
+const dead=t.hp<=0;if(dead)u.k++;if(rec)ev.push({a:u.id,t:t.id,d:d/t.max,k:dead?1:0,s:note})})}
+for(const u of U)if(u.hp>0&&u.bleed){u.hp-=u.max*u.bleed;if(u.hp<=0&&rec)ev.push({a:-1,t:u.id,d:u.bleed,k:1,s:'流血'})}
+mark();const a=up(0),b=up(1);if(!a.length||!b.length){win=a.length?0:b.length?1:q()<.5?0:1;if(rec)frames.push({rd,hp:snap(),ev});break}
+SD.forEach((l,s)=>l.forEach((x,ci)=>{const z=U.filter(u=>u.side===s&&u.ci===ci),v=z.filter(u=>u.hp>0);if(!v.length)return;const h=v.reduce((t,u)=>t+u.hp,0)/z.reduce((t,u)=>t+u.max,0);if(h<.42*Math.pow(1-x.c.grit/100,.7)){const foe=up(1-s);if(l.length>1||h<foe.reduce((t,u)=>t+u.hp,0)/pool[1-s]){gone.add(s+'|'+ci);v.forEach(u=>{u.fled=1;u.left=u.hp;u.hp=0});if(rec)ev.push({a:-2,t:v[0].id,all:v.map(u=>u.id),d:0,k:0,s:'撤'})}}}));
+if(rec)frames.push({rd,hp:snap(),ev});mark();const c=up(0),d=up(1);if(!c.length||!d.length){win=c.length?0:d.length?1:q()<.5?0:1;why='flee';break}}
+if(win<0){const h=[0,1].map(s=>up(s).reduce((t,u)=>t+u.hp,0)/pool[s]);win=h[0]>=h[1]?0:1;why='time'}
+const st=SD.map((l,s)=>l.map((x,ci)=>{const z=U.filter(u=>u.side===s&&u.ci===ci);return{id:x.c.id,n:z.length,left:z.filter(u=>u.hp>0||u.fled).length,fled:z.some(u=>u.fled)?1:0,k:z.reduce((t,u)=>t+u.k,0),dm:z.reduce((t,u)=>t+u.dm,0)}}));
+return{w:win,why,rd,left:[0,1].map(s=>up(s).length),hp:[0,1].map(s=>up(s).reduce((t,u)=>t+u.hp,0)/pool[s]),mob:[0,1].map(s=>{const u=U.find(u=>u.side===s);return u.mob/(u.c.mob*u.f)}),bond:BD,st,exits,frames,who:rec?U.map(u=>[u.side,u.ci]):null}};
+const OC={},odds=(A,B,L,n=60,opt)=>{const k=JSON.stringify([A.map(x=>[x.c.id,x.n]),B.map(x=>[x.c.id,x.n]),L,n,opt]);if(OC[k]!=null)return OC[k];const q=seeded(12345+A[0].c.i*77+B[0].c.i*991);let w=0;for(let i=0;i<n;i++)w+=battle(A,B,L,q,0,opt).w===0;return OC[k]=(w+.5)/(n+1)};
+/* formations: right read = 1.25, wrong read = .8, own forte = +12% */
+const formF=(a,fa,b,fb)=>[(FM[fa].beat===fb?1.25:FM[fb].beat===fa?.8:1)*(byId[a].forte===fa?1.12:1),(FM[fb].beat===fa?1.25:FM[fa].beat===fb?.8:1)*(byId[b].forte===fb?1.12:1)];
+/* ---------- the ring. Loners fight one at a time; the winner stays with its wounds, a little weaker each time. The side that lost picks who goes next, seeing everything. ---------- */
+const TIRE=.83,fighter=id=>({id,hp:1,pw:1,mob:1,esc:0,legs:0,k:0,dm:0,out:0}),ringNew=(A,B)=>({q:[A.map(fighter),B.map(fighter)],on:[null,null],seen:0,log:[]});
+const live=(R,s)=>R.q[s].filter(f=>!f.out),copy=R=>({q:R.q.map(l=>l.map(f=>({...f}))),on:R.on.slice(),seen:R.seen,log:[]});
+const ringSet=(R,s,id)=>{R.on[s]=id;const f=R.q[s].find(x=>x.id===id);if(f.in!==1){f.in=1;f.fresh=1}};
+const leg=(R,L,q,rec)=>{const f=[0,1].map(s=>R.q[s].find(x=>x.id===R.on[s])),c=f.map(x=>byId[x.id]),tag=[];
+[0,1].forEach(s=>{if(f[s].fresh&&c[s].sk==='learn')f[s].pw*=1+.5*R.seen});
+[0,1].forEach(s=>{const o=1-s;if(c[s].sk==='run'&&(f[s].fresh||f[o].fresh)&&c[o].sk!=='steady'){f[o].pw*=.57;tag.push(`${c[s].name}先遛了${c[o].name}三圈`)}});
+const h0=f.map(x=>x.hp),r=battle([{c:c[0],n:1,...pick(f[0])}],[{c:c[1],n:1,...pick(f[1])}],L,q,rec),w=r.w,W=f[w],Z=f[1-w];f.forEach((x,s)=>{x.fresh=0;x.legs++;x.dm+=r.st[s][0].dm});W.k++;W.hp=cap(r.hp[w],.02,1);R.seen++;
+if(c[w].sk!=='steady'){W.pw*=TIRE;if(c[1-w].sk==='squeeze'){W.pw*=.62;tag.push(`${c[1-w].name}输了，也勒掉它近四成力气`)}}W.mob=cap(r.mob[w],.3,1);
+if(c[1-w].sk==='climb'&&!Z.esc){Z.esc=1;Z.hp=.45;Z.in=0;const l=R.q[1-w];l.push(l.splice(l.indexOf(Z),1)[0]);tag.push(`${c[1-w].name}逃上了树，排到队尾`)}else{Z.out=1;Z.hp=0}
+R.on[1-w]=null;const o={a:c[0].id,b:c[1].id,w,h0,h1:W.hp,rd:r.rd,why:r.why,tag};R.log.push(o);return{...o,r}};
+const pick=f=>({hp:f.hp,pw:f.pw,mob:f.mob,stale:!f.fresh,esc:f.esc}),ringOver=R=>!live(R,0).length?1:!live(R,1).length?0:-1;
+/* standard order: the ones that wear others down first, the strongest last */
+const EARLY={run:0,squeeze:1,lame:1,climb:2},lineOrder=(ids,f)=>ids.slice().sort((a,b)=>(EARLY[byId[a].sk]??3)-(EARLY[byId[b].sk]??3)||f(a)-f(b));
+const ringSim=(R,L,q)=>{let g=0;while(ringOver(R)<0&&g++<20){[0,1].forEach(s=>{if(!R.on[s])ringSet(R,s,live(R,s)[0].id)});leg(R,L,q)}return ringOver(R)<0?0:ringOver(R)};
+const gOdds=(A,B,L,n=80)=>{const k='g'+A.join()+'|'+B.join()+L+n;if(OC[k]!=null)return OC[k];const q=seeded(777+A.length*31+byId[B[0]].i*97);let w=0;for(let t=0;t<n;t++)w+=ringSim(ringNew(A,B),L,q)===0;return OC[k]=(w+.5)/(n+1)};
+/* who to send now: play the rest out many times for each choice */
+const ringPick=(R,s,L,n=36)=>{const l=live(R,s);if(l.length===1)return l[0].id;const q=Math.random;return l.map(f=>{let w=0;for(let i=0;i<n;i++){const C=copy(R);ringSet(C,s,f.id);w+=ringSim(C,L,q)===s}return[f.id,w+q()]}).sort((a,b)=>b[1]-a[1])[0][0]};
+const legOdds=(R,s,id,L,n=120)=>{let w=0;const q=seeded(4242);for(let i=0;i<n;i++){const C=copy(R);ringSet(C,s,id);w+=leg(C,L,q).w===s}return(w+.5)/(n+1)};
+const whole=id=>[{c:byId[id]}],one=id=>[{c:byId[id],n:1}];
+if(typeof module!=='undefined')module.exports={AN,byId,battle,odds,whole,one,seeded,LAND,KIND,SK,BOND,bonds,FM,formF,gOdds,ringNew,ringSim,lineOrder};
